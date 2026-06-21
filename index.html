@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="User Management — Database Integration & REST API Frontend">
+  <title>User Management</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #141417;
+      --surface: #1c1c21;
+      --surface-hover: #23232a;
+      --border: #2e2e38;
+      --accent: #7c6af7;
+      --accent-dim: rgba(124, 106, 247, 0.15);
+      --text: #e4e4ee;
+      --text-muted: #7a7a90;
+      --text-dim: #44445a;
+      --green: #34d399;
+      --red: #f87171;
+      --yellow: #fbbf24;
+      --radius: 8px;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 50px 20px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 700px;
+    }
+
+    /* ─── HEADER ─── */
+    .app-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 28px;
+    }
+
+    .app-header h1 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    .user-count {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    /* ─── FORM ─── */
+    .add-section { margin-bottom: 24px; }
+
+    .add-form {
+      display: flex;
+      gap: 10px;
+    }
+
+    .form-input {
+      flex: 1;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.95rem;
+      padding: 12px 16px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .form-input::placeholder { color: var(--text-dim); }
+    .form-input:focus { border-color: var(--accent); }
+
+    .submit-btn {
+      background-color: var(--accent);
+      border: none;
+      border-radius: var(--radius);
+      color: #fff;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding: 12px 22px;
+      transition: opacity 0.15s;
+      white-space: nowrap;
+    }
+
+    .submit-btn:hover { opacity: 0.88; }
+
+    .form-error {
+      color: var(--red);
+      font-size: 0.82rem;
+      margin-top: 8px;
+      padding-left: 4px;
+    }
+
+    .form-error[hidden] { display: none; }
+
+    /* ─── TOAST ─── */
+    .toast {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      padding: 12px 20px;
+      border-radius: var(--radius);
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: #fff;
+      opacity: 0;
+      transform: translateY(-10px);
+      transition: opacity 0.3s, transform 0.3s;
+      z-index: 100;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .toast.success { background-color: var(--green); color: #141417; }
+    .toast.error { background-color: var(--red); }
+
+    /* ─── TABLE ─── */
+    .table-wrap {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    thead th {
+      background-color: var(--surface);
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      text-align: left;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    tbody td {
+      padding: 14px 16px;
+      font-size: 0.92rem;
+      border-bottom: 1px solid var(--border);
+      background-color: var(--surface);
+      transition: background-color 0.15s;
+    }
+
+    tbody tr:last-child td { border-bottom: none; }
+
+    tbody tr:hover td { background-color: var(--surface-hover); }
+
+    .actions-cell {
+      display: flex;
+      gap: 6px;
+      justify-content: flex-end;
+    }
+
+    .icon-btn {
+      background: none;
+      border: none;
+      border-radius: 5px;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.88rem;
+      padding: 5px 8px;
+      transition: color 0.15s, background-color 0.15s;
+    }
+
+    .icon-btn.edit:hover {
+      background-color: var(--accent-dim);
+      color: var(--accent);
+    }
+
+    .icon-btn.delete:hover {
+      background-color: rgba(248, 113, 113, 0.12);
+      color: var(--red);
+    }
+
+    .icon-btn.save:hover {
+      background-color: rgba(52, 211, 153, 0.15);
+      color: var(--green);
+    }
+
+    .icon-btn.cancel:hover {
+      background-color: rgba(251, 191, 36, 0.12);
+      color: var(--yellow);
+    }
+
+    .inline-input {
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--accent);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.92rem;
+      outline: none;
+      padding: 2px 0;
+      width: 100%;
+    }
+
+    .empty-msg {
+      text-align: center;
+      color: var(--text-dim);
+      font-size: 0.9rem;
+      padding: 32px 0;
+    }
+
+    .empty-msg[hidden] { display: none; }
+
+    .created-at {
+      color: var(--text-muted);
+      font-size: 0.82rem;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app">
+
+    <header class="app-header">
+      <h1>Users</h1>
+      <span id="user-count" class="user-count">0 users</span>
+    </header>
+
+    <section class="add-section">
+      <form id="add-form" class="add-form" novalidate>
+        <input type="text" id="username-input" class="form-input" placeholder="Username" autocomplete="off" maxlength="50">
+        <input type="email" id="email-input" class="form-input" placeholder="Email" autocomplete="off" maxlength="120">
+        <button type="submit" class="submit-btn">Add User</button>
+      </form>
+      <p id="form-error" class="form-error" hidden></p>
+    </section>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Username</th>
+            <th>Email</th>
+            <th>Created</th>
+            <th style="text-align:right">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="user-table-body"></tbody>
+      </table>
+    </div>
+    <p id="empty-msg" class="empty-msg">No users yet. Add one above.</p>
+
+    <div id="toast" class="toast"></div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var API = '/api/users';
+
+      var form = document.getElementById('add-form');
+      var usernameInput = document.getElementById('username-input');
+      var emailInput = document.getElementById('email-input');
+      var formError = document.getElementById('form-error');
+      var tbody = document.getElementById('user-table-body');
+      var userCount = document.getElementById('user-count');
+      var emptyMsg = document.getElementById('empty-msg');
+      var toast = document.getElementById('toast');
+
+      var toastTimer;
+
+      function showToast(msg, type) {
+        clearTimeout(toastTimer);
+        toast.textContent = msg;
+        toast.className = 'toast ' + (type || 'success');
+        requestAnimationFrame(function () { toast.classList.add('show'); });
+        toastTimer = setTimeout(function () { toast.classList.remove('show'); }, 2500);
+      }
+
+      function showError(msg) {
+        formError.textContent = msg;
+        formError.hidden = false;
+      }
+
+      function hideError() { formError.hidden = true; }
+
+      /* ── API helpers ── */
+
+      function fetchUsers() {
+        fetch(API)
+          .then(function (r) { return r.json(); })
+          .then(function (users) { renderTable(users); })
+          .catch(function () { showToast('Failed to load users', 'error'); });
+      }
+
+      function createUser(username, email) {
+        fetch(API, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: username, email: email })
+        })
+          .then(function (r) {
+            if (!r.ok) return r.json().then(function (d) { throw new Error(d.error); });
+            return r.json();
+          })
+          .then(function () {
+            showToast('User created');
+            hideError();
+            usernameInput.value = '';
+            emailInput.value = '';
+            usernameInput.focus();
+            fetchUsers();
+          })
+          .catch(function (err) { showError(err.message); });
+      }
+
+      function updateUser(id, username, email) {
+        fetch(API + '/' + id, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: username, email: email })
+        })
+          .then(function (r) {
+            if (!r.ok) return r.json().then(function (d) { throw new Error(d.error); });
+            return r.json();
+          })
+          .then(function () {
+            showToast('User updated');
+            fetchUsers();
+          })
+          .catch(function (err) { showToast(err.message, 'error'); });
+      }
+
+      function deleteUser(id) {
+        if (!confirm('Delete this user?')) return;
+        fetch(API + '/' + id, { method: 'DELETE' })
+          .then(function (r) {
+            if (!r.ok) return r.json().then(function (d) { throw new Error(d.error); });
+            return r.json();
+          })
+          .then(function () {
+            showToast('User deleted');
+            fetchUsers();
+          })
+          .catch(function (err) { showToast(err.message, 'error'); });
+      }
+
+      /* ── Rendering ── */
+
+      function renderTable(users) {
+        userCount.textContent = users.length + ' user' + (users.length !== 1 ? 's' : '');
+        tbody.innerHTML = '';
+
+        if (users.length === 0) {
+          emptyMsg.hidden = false;
+          return;
+        }
+
+        emptyMsg.hidden = true;
+
+        users.forEach(function (u) {
+          var tr = document.createElement('tr');
+
+          tr.innerHTML =
+            '<td>' + u.id + '</td>' +
+            '<td class="cell-username">' + escapeHtml(u.username) + '</td>' +
+            '<td class="cell-email">' + escapeHtml(u.email) + '</td>' +
+            '<td><span class="created-at">' + formatDate(u.created_at) + '</span></td>' +
+            '<td><div class="actions-cell">' +
+            '<button class="icon-btn edit" title="Edit">✎</button>' +
+            '<button class="icon-btn delete" title="Delete">✕</button>' +
+            '</div></td>';
+
+          tr.querySelector('.edit').addEventListener('click', function () {
+            startInlineEdit(tr, u);
+          });
+
+          tr.querySelector('.delete').addEventListener('click', function () {
+            deleteUser(u.id);
+          });
+
+          tbody.appendChild(tr);
+        });
+      }
+
+      function startInlineEdit(tr, user) {
+        var usernameCell = tr.querySelector('.cell-username');
+        var emailCell = tr.querySelector('.cell-email');
+        var actionsCell = tr.querySelector('.actions-cell');
+
+        var uInput = document.createElement('input');
+        uInput.className = 'inline-input';
+        uInput.value = user.username;
+
+        var eInput = document.createElement('input');
+        eInput.className = 'inline-input';
+        eInput.value = user.email;
+
+        usernameCell.textContent = '';
+        usernameCell.appendChild(uInput);
+        emailCell.textContent = '';
+        emailCell.appendChild(eInput);
+        uInput.focus();
+
+        actionsCell.innerHTML =
+          '<button class="icon-btn save" title="Save">✓</button>' +
+          '<button class="icon-btn cancel" title="Cancel">✕</button>';
+
+        actionsCell.querySelector('.save').addEventListener('click', function () {
+          var newU = uInput.value.trim();
+          var newE = eInput.value.trim();
+          if (newU && newE) updateUser(user.id, newU, newE);
+          else showToast('Both fields required', 'error');
+        });
+
+        actionsCell.querySelector('.cancel').addEventListener('click', function () {
+          fetchUsers();
+        });
+      }
+
+      function escapeHtml(str) {
+        var d = document.createElement('div');
+        d.textContent = str;
+        return d.innerHTML;
+      }
+
+      function formatDate(dt) {
+        if (!dt) return '—';
+        var d = new Date(dt);
+        return d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      }
+
+      /* ── Events ── */
+
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var u = usernameInput.value.trim();
+        var em = emailInput.value.trim();
+        if (!u || !em) { showError('Username and email are required.'); return; }
+        hideError();
+        createUser(u, em);
+      });
+
+      usernameInput.addEventListener('input', hideError);
+      emailInput.addEventListener('input', hideError);
+
+      /* ── Init ── */
+      fetchUsers();
+    })();
+  </script>
+</body>
+</html>

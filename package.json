@@ -1,0 +1,12 @@
+{
+  "name": "project-3-database",
+  "version": "1.0.0",
+  "description": "REST API with SQLite database integration",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --no-experimental-warnings server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}
